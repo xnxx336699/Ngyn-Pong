@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ngyn Pong</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
+
+    <meta
+      name="description"
+      content="The eternal battle between two sides."
+    />
+    <meta name="theme-color" content="#172B36" />
+    <style>
+      html {
+        height: 100%;
+      }
+
+      body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(to bottom, #172b36 0%, #d9e8e3 100%);
+        font-family: 'Roboto Mono', monospace;
+      }
+
+      #container {
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        width: min(80vh, 90%);
+        max-width: 600px;
+        height: 100%;
+        position: relative;
+      }
+
+      canvas {
+        display: block;
+        border-radius: 4px;
+        overflow: hidden;
+        width: 100%;
+        margin-top: auto;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+      }
+      
+      #winBanner {
+        display: none;
+        position: absolute;
+        width: 100%;
+        height: calc(100% - 180px);
+        max-height: 600px;
+        top: 0;
+        left: 0;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        color: white;
+        font-size: 5vw;
+        font-weight: bold;
+        text-shadow: 0 0 10px black;
+        pointer-events: none;
+      }
+
+      #score {
+        margin-top: 15px;
+        font-size: 0.9em;
+        padding-left: 15px;
+        color: #172B36;
+      }
+      
+      /* --- BẮT ĐẦU PHẦN CSS ĐÃ SỬA LẠI --- */
+      #controls {
+        margin-top: 10px;
+        padding: 7px;
+        background-color: rgba(255, 255, 255, 0.5);
+        border-radius: 4px;
+        display: flex;
+        flex-wrap: wrap; /* Cho phép xuống dòng */
+        gap: 7px;
+        justify-content: center;
+        align-items: stretch; /* Căn cho các item cao bằng nhau */
+        width: 100%;
+        box-sizing: border-box;
+      }
+      
+      /* Style chung cho các "khối" điều khiển */
+      #controls > button, 
+      #controls > div {
+        font-family: 'Roboto Mono', monospace;
+        font-size: 0.7em;
+        padding: 5px;
+        cursor: pointer;
+        border: 1px solid #172B36;
+        border-radius: 3px;
+        
+        /* Phân chia không gian đều nhau */
+        flex-basis: 150px; /* Chiều rộng cơ bản cho mỗi khối */
+        flex-grow: 1; /* Cho phép các khối lớn lên để lấp đầy hàng */
+        
+        /* Căn giữa nội dung trong khối */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      
+      /* Style riêng cho các khối chọn file để bỏ viền */
+      #controls > div {
+        border: none;
+        padding: 2px 5px;
+        background-color: transparent;
+      }
+
+      #controls label {
+         margin-right: 5px; /* Khoảng cách giữa chữ và ô input */
+      }
+      
+      #controls input[type="file"] {
+        max-width: 80px;
+      }
+      
+      #controls hr {
+          width: 100%;
+          border: none;
+          border-top: 1px solid rgba(0,0,0,0.1);
+          flex-basis: 100%; /* Dòng kẻ chiếm trọn 1 hàng */
+          height: 0;
+          margin: 0;
+      }
+      /* --- KẾT THÚC PHẦN CSS ĐÃ SỬA LẠI --- */
+
+      #made {
+        text-align: center;
+        line-height: 1.5;
+        margin-top: auto;
+        margin-bottom: 15px;
+        font-size: 0.7em;
+        color: #172B36;
+      }
+      
+      #nameModal {
+        display: none;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        z-index: 10;
+        text-align: center;
+      }
+      #nameModal input {
+        margin: 5px;
+        padding: 8px;
+        width: 80%;
+      }
+       #nameModal button {
+        padding: 10px 20px;
+        margin-top: 10px;
+        cursor: pointer;
+       }
+    </style>
+  </head>
+
+  <body>
+    <div id="container">
+      <div id="nameModal">
+          <h3>Nhập Tên Người Chơi</h3>
+          <input type="text" id="playerLeftNameInput" placeholder="Tên người chơi Trái" value="Ngyn"><br>
+          <input type="text" id="playerRightNameInput" placeholder="Tên người chơi Phải" value="Duyn"><br>
+          <button id="submitNamesBtn">Bắt đầu</button>
+      </div>
+
+      <canvas id="pongCanvas" width="600" height="600"></canvas>
+      <div id="winBanner">
+        <span id="winText"></span>
+      </div>
+      
+      <div id="score"></div>
+      
+      <div id="controls">
+        <button id="startBtn">▶️ Start</button>
+        <button id="pauseBtn">⏸️ Pause</button>
+        <button id="stopBtn">⏹️ Stop</button>
+        <hr>
+        <button id="speedUpLeftBtn">Tăng tốc Trái (+1)</button>
+        <button id="speedUpRightBtn">Tăng tốc Phải (+1)</button>
+        <button id="resetSpeedBtn">Reset Tốc độ</button>
+        <div>
+          <label for="leftBgInput">Nền Trái:</label>
+          <input type="file" id="leftBgInput" accept="image/*">
+        </div>
+        <div>
+          <label for="rightBgInput">Nền Phải:</label>
+          <input type="file" id="rightBgInput" accept="image/*">
+        </div>
+      </div>
+      
+      <p id="made">
+        By Ngyn
+      </p>
+    </div>
+  </body>
+
+  <script>
+    const canvas = document.getElementById("pongCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreElement = document.getElementById("score");
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const resetSpeedBtn = document.getElementById('resetSpeedBtn');
+    const winBanner = document.getElementById('winBanner');
+    const winText = document.getElementById('winText');
+    const nameModal = document.getElementById('nameModal');
+    const submitNamesBtn = document.getElementById('submitNamesBtn');
+    const playerLeftNameInput = document.getElementById('playerLeftNameInput');
+    const playerRightNameInput = document.getElementById('playerRightNameInput');
+
+    const colorPalette = {
+      LeftColor: "#D9E8E3",
+      RightColor: "#114C5A",
+    };
+
+    const LEFT_SIDE_COLOR = colorPalette.LeftColor;
+    const RIGHT_SIDE_COLOR = colorPalette.RightColor;
+    const SQUARE_SIZE = 25;
+    const BASE_SPEED = 3;
+    const WIN_CONDITION_SCORE = 50;
+
+    const numSquaresX = canvas.width / SQUARE_SIZE;
+    const numSquaresY = canvas.height / SQUARE_SIZE;
+
+    let playerLeftName = "Trái";
+    let playerRightName = "Phải";
+    let leftScore = 0;
+    let rightScore = 0;
+    let leftImage = null;
+    let rightImage = null;
+    let squares = [];
+    let balls = [];
+    let gameInterval = null;
+    const FRAME_RATE = 100;
+
+    let leftBallSpeedBonus = 0;
+    let rightBallSpeedBonus = 0;
+    
+    function resetGame() {
+      squares = [];
+      balls = [];
+      for (let i = 0; i < numSquaresX; i++) {
+        squares[i] = [];
+        for (let j = 0; j < numSquaresY; j++) {
+          squares[i][j] = i < numSquaresX / 2 ? LEFT_SIDE_COLOR : RIGHT_SIDE_COLOR;
+        }
+      }
+      
+      const leftSpeed = BASE_SPEED + leftBallSpeedBonus;
+      balls.push({
+        x: canvas.width / 4, y: canvas.height / 2,
+        dx: leftSpeed, dy: -leftSpeed,
+        reverseColor: LEFT_SIDE_COLOR, ballColor: RIGHT_SIDE_COLOR,
+      });
+
+      const rightSpeed = BASE_SPEED + rightBallSpeedBonus;
+      balls.push({
+        x: (canvas.width / 4) * 3, y: canvas.height / 2,
+        dx: -rightSpeed, dy: rightSpeed,
+        reverseColor: RIGHT_SIDE_COLOR, ballColor: LEFT_SIDE_COLOR,
+      });
+    }
+
+    function showNameModal() {
+      nameModal.style.display = 'block';
+    }
+
+    function startGame() {
+        if (gameInterval) return;
+        
+        playerLeftName = playerLeftNameInput.value || "Trái";
+        playerRightName = playerRightNameInput.value || "Phải";
+        nameModal.style.display = 'none';
+
+        winBanner.style.display = 'none';
+        gameInterval = setInterval(draw, 1000 / FRAME_RATE);
+        pauseBtn.textContent = '⏸️ Pause';
+    }
+
+    function pauseGame() {
+        if (gameInterval) {
+            clearInterval(gameInterval);
+            gameInterval = null;
+            pauseBtn.textContent = '▶️ Resume';
+        } else {
+             if (balls.length === 0) return;
+            startGame();
+        }
+    }
+
+    function stopGame() {
+        clearInterval(gameInterval);
+        gameInterval = null;
+        winBanner.style.display = 'none';
+        pauseBtn.textContent = '⏸️ Pause';
+        resetGame();
+        draw();
+    }
+    
+    function declareWinner(winnerSide) {
+      clearInterval(gameInterval);
+      gameInterval = null;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      if(winnerSide === 'left') {
+        winText.textContent = `${playerLeftName} THẮNG`;
+        if (leftImage) ctx.drawImage(leftImage, 0, 0, canvas.width, canvas.height);
+        else { ctx.fillStyle = LEFT_SIDE_COLOR; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      } else {
+        winText.textContent = `${playerRightName} THẮNG`;
+        if (rightImage) ctx.drawImage(rightImage, 0, 0, canvas.width, canvas.height);
+        else { ctx.fillStyle = RIGHT_SIDE_COLOR; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      }
+      
+      winBanner.style.display = 'flex';
+    }
+    
+    function checkWinCondition() {
+      if (rightScore <= WIN_CONDITION_SCORE) {
+        declareWinner('left');
+      } else if (leftScore <= WIN_CONDITION_SCORE) {
+        declareWinner('right');
+      }
+    }
+    
+    function drawPlayerNames() {
+      ctx.font = "16px 'Roboto Mono'";
+      ctx.fillStyle = RIGHT_SIDE_COLOR;
+      ctx.textAlign = 'left';
+      ctx.fillText(playerLeftName, 10, 20);
+
+      ctx.fillStyle = LEFT_SIDE_COLOR;
+      ctx.textAlign = 'right';
+      ctx.fillText(playerRightName, canvas.width - 10, 20);
+    }
+
+    function drawBall(ball) {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, SQUARE_SIZE / 2, 0, Math.PI * 2, false);
+      ctx.fillStyle = ball.ballColor;
+      ctx.fill();
+      ctx.closePath();
+    }
+
+    function drawSquares() {
+        leftScore = 0;
+        rightScore = 0;
+        for (let i = 0; i < numSquaresX; i++) {
+            for (let j = 0; j < numSquaresY; j++) {
+                if (squares[i][j] === LEFT_SIDE_COLOR) leftScore++;
+                else rightScore++;
+            }
+        }
+        if (!leftImage || !rightImage) {
+            for (let i = 0; i < numSquaresX; i++) {
+                for (let j = 0; j < numSquaresY; j++) {
+                    ctx.fillStyle = squares[i][j];
+                    ctx.fillRect(i * SQUARE_SIZE, j * SQUARE_SIZE, SQUARE_SIZE, SQUARE_SIZE);
+                }
+            }
+            return;
+        }
+        ctx.drawImage(rightImage, 0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i < numSquaresX; i++) {
+            for (let j = 0; j < numSquaresY; j++) {
+                if (squares[i][j] === LEFT_SIDE_COLOR) {
+                    ctx.rect(i * SQUARE_SIZE, j * SQUARE_SIZE, SQUARE_SIZE, SQUARE_SIZE);
+                }
+            }
+        }
+        ctx.clip();
+        ctx.drawImage(leftImage, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
+    }
+
+    function checkSquareCollision(ball) {
+      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
+        const checkX = ball.x + Math.cos(angle) * (SQUARE_SIZE / 2);
+        const checkY = ball.y + Math.sin(angle) * (SQUARE_SIZE / 2);
+        const i = Math.floor(checkX / SQUARE_SIZE);
+        const j = Math.floor(checkY / SQUARE_SIZE);
+        if (i >= 0 && i < numSquaresX && j >= 0 && j < numSquaresY) {
+          if (squares[i][j] !== ball.reverseColor) {
+            squares[i][j] = ball.reverseColor;
+            if (Math.abs(Math.cos(angle)) > Math.abs(Math.sin(angle))) ball.dx = -ball.dx;
+            else ball.dy = -ball.dy;
+          }
+        }
+      }
+    }
+
+    function checkBoundaryCollision(ball) {
+      if (ball.x + ball.dx > canvas.width - SQUARE_SIZE / 2 || ball.x + ball.dx < SQUARE_SIZE / 2) ball.dx = -ball.dx;
+      if (ball.y + ball.dy > canvas.height - SQUARE_SIZE / 2 || ball.y + ball.dy < SQUARE_SIZE / 2) ball.dy = -ball.dy;
+    }
+
+    function addRandomness(ball) {
+      ball.dx += Math.random() * 0.02 - 0.01;
+      ball.dy += Math.random() * 0.02 - 0.01;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawSquares();
+      drawPlayerNames();
+      scoreElement.textContent = `${playerLeftName} ${leftScore} | ${playerRightName} ${rightScore}`;
+      
+      checkWinCondition();
+      if (!gameInterval) return;
+      
+      balls.forEach((ball) => {
+        drawBall(ball);
+        checkSquareCollision(ball);
+        checkBoundaryCollision(ball);
+        ball.x += ball.dx;
+        ball.y += ball.dy;
+        addRandomness(ball);
+      });
+    }
+    
+    startBtn.addEventListener('click', showNameModal);
+    submitNamesBtn.addEventListener('click', startGame);
+
+    pauseBtn.addEventListener('click', pauseGame);
+    stopBtn.addEventListener('click', stopGame);
+
+    function setBallSpeed(ball, newSpeed) {
+      const currentSpeed = Math.sqrt(ball.dx * ball.dx + ball.dy * ball.dy);
+      if (currentSpeed > 0) {
+        ball.dx = (ball.dx / currentSpeed) * newSpeed;
+        ball.dy = (ball.dy / currentSpeed) * newSpeed;
+      }
+    }
+
+    document.getElementById('speedUpLeftBtn').addEventListener('click', () => {
+        leftBallSpeedBonus += 1;
+        if (balls.length > 0) setBallSpeed(balls[0], BASE_SPEED + leftBallSpeedBonus);
+    });
+    document.getElementById('speedUpRightBtn').addEventListener('click', () => {
+        rightBallSpeedBonus += 1;
+        if (balls.length > 1) setBallSpeed(balls[1], BASE_SPEED + rightBallSpeedBonus);
+    });
+    
+    resetSpeedBtn.addEventListener('click', () => {
+      leftBallSpeedBonus = 0;
+      rightBallSpeedBonus = 0;
+      if (balls.length > 0) setBallSpeed(balls[0], BASE_SPEED);
+      if (balls.length > 1) setBallSpeed(balls[1], BASE_SPEED);
+    });
+
+    function handleImageSelect(event, imageTarget) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          if (imageTarget === 'left') leftImage = img;
+          else rightImage = img;
+          if (!gameInterval) draw();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    
+    document.getElementById('leftBgInput').addEventListener('change', (e) => handleImageSelect(e, 'left'));
+    document.getElementById('rightBgInput').addEventListener('change', (e) => handleImageSelect(e, 'right'));
+
+    stopGame();
+  </script>
+</html>
